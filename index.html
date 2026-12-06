@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家庭每月固定繳費總覽</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-card: #ffffff;
+      --border: #dadce0;
+      --text-main: #202124;
+      --text-sub: #5f6368;
+      --blue: #1a73e8;
+      --green: #0f9d58;
+      --green-bg: #e6f4ea;
+      --green-text: #137333;
+      --amber-bg: #fef7e0;
+      --amber-text: #b06000;
+      --red-bg: #fce8e6;
+      --red-text: #c5221f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    /* Lock Screen Overlay */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .auth-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      text-align: center;
+    }
+    .auth-icon {
+      width: 48px;
+      height: 48px;
+      background: #e8f0fe;
+      color: var(--blue);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+    .auth-card h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .auth-card p {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 20px;
+    }
+    .auth-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+      font-family: inherit;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    .auth-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 11px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .auth-btn:hover { background: #1557b0; }
+    .auth-btn:disabled { background: #9aa0a6; cursor: not-allowed; }
+    .auth-error {
+      color: var(--red-text);
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+    .btn-refresh, .btn-lock {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--blue);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-lock { color: var(--text-sub); }
+    .btn-refresh:hover, .btn-lock:hover { background: #f1f3f4; }
+
+    /* Filters */
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .filter-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .filter-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+    .filter-group select, .filter-group input {
+      width: 100%;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .kpi-twd::before { background: var(--blue); }
+    .kpi-hkd::before { background: var(--green); }
+    .kpi-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* Table Card */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .table-header h2 {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .table-count {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+    th {
+      background: #f1f3f4;
+      color: var(--text-sub);
+      font-weight: 500;
+      font-size: 12px;
+      padding: 10px 16px;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f3f4;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8f9fa; }
+    .text-right { text-align: right; font-variant-numeric: tabular-nums; }
+    .font-bold { font-weight: 700; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-paid { background: var(--green-bg); color: var(--green-text); }
+    .badge-pending { background: var(--amber-bg); color: var(--amber-text); }
+    .badge-overdue { background: var(--red-bg); color: var(--red-text); }
+
+    /* Banner / Status */
+    .notice {
+      background: #e8f0fe;
+      color: #1967d2;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .notice.error { background: var(--red-bg); color: var(--red-text); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- 密碼驗證遮罩畫面 (密碼直接送往 Google Apps Script 後端驗證，不寫死在前端) -->
+  <div id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-icon">🔒</div>
+      <h2>家庭帳單總覽</h2>
+      <p>請輸入家庭專屬存取密碼以檢視明細</p>
+      <form onsubmit="handleUnlock(event)">
+        <input type="password" id="passwordInput" class="auth-input" placeholder="請輸入密碼" autocomplete="current-password" required />
+        <button type="submit" id="unlockBtn" class="auth-btn">進入檢視</button>
+      </form>
+      <div id="authError" class="auth-error"></div>
+    </div>
+  </div>
+
+  <!-- 主儀表板內容 -->
+  <div id="mainApp" class="container hidden">
+    <div class="header">
+      <div>
+        <h1>家庭每月固定繳費總覽</h1>
+      </div>
+      <div class="header-meta">
+        <span id="lastUpdated">載入中...</span>
+        <button class="btn-refresh" onclick="loadData()">↻ 重新整理</button>
+        <button class="btn-lock" onclick="lockApp()">🔒 鎖定</button>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="notice hidden"></div>
+
+    <!-- 控制列 -->
+    <div class="filters">
+      <div class="filter-group">
+        <label>期別月份</label>
+        <select id="filterMonth" onchange="renderDashboard()">
+          <option value="ALL">全部月份</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>地區</label>
+        <select id="filterRegion" onchange="renderDashboard()">
+          <option value="ALL">全部地區 (台灣 / 香港)</option>
+          <option value="台灣">台灣 (TWD)</option>
+          <option value="香港">香港 (HKD)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>繳費狀態</label>
+        <select id="filterStatus" onchange="renderDashboard()">
+          <option value="ALL">全部狀態</option>
+          <option value="待繳費">待繳費</option>
+          <option value="已逾期">已逾期</option>
+          <option value="自動扣繳">自動扣繳 / 已扣繳</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>關鍵字搜尋 (項目 / 用戶號)</label>
+        <input type="text" id="filterSearch" placeholder="例如：台電、水費、053..." oninput="renderDashboard()" />
+      </div>
+    </div>
+
+    <!-- 多幣別總額卡片 -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-twd">
+        <div class="kpi-label">台灣帳單總計 (TWD)</div>
+        <div class="kpi-value" id="kpiTwd">NT$ 0</div>
+        <div class="kpi-sub" id="kpiTwdSub">共 0 筆項目</div>
+      </div>
+      <div class="kpi-card kpi-hkd">
+        <div class="kpi-label">香港帳單總計 (HKD)</div>
+        <div class="kpi-value" id="kpiHkd">HK$ 0.00</div>
+        <div class="kpi-sub" id="kpiHkdSub">共 0 筆項目</div>
+      </div>
+    </div>
+
+    <!-- 明細表 -->
+    <div class="table-card">
+      <div class="table-header">
+        <h2>帳單明細列表</h2>
+        <span class="table-count" id="rowCount">顯示 0 筆</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>月份</th>
+              <th>地區</th>
+              <th>項目</th>
+              <th>用戶號 / 電號 / 水號</th>
+              <th>繳費狀態</th>
+              <th>繳費 / 扣款期限</th>
+              <th class="text-right">應繳金額</th>
+            </tr>
+          </thead>
+          <tbody id="billTableBody">
+            <tr><td colspan="7" style="text-align:center; padding:24px; color:#5f6368;">正在讀取 Google Sheets 帳單資料...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 已自動填入你剛部署好的 Google Apps Script 網頁應用程式網址
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbymIe5fciOoMgKyhVsy8oZZS3R0MtUA-uXE9y7V7GHJvnudZgFvz_lOi3F2hT55VWSf/exec";
+
+    const AUTH_STORAGE_KEY = "family_bill_passcode_v2";
+    let currentPasscode = "";
+    let allBills = [];
+
+    // 啟動時檢查是否已有記憶的密碼，若有則自動向後端驗證並抓資料
+    function checkInitialAuth() {
+      const saved = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (saved) {
+        try {
+          currentPasscode = decodeURIComponent(atob(saved));
+          verifyAndLoad(currentPasscode, true);
+          return;
+        } catch (e) {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+      }
+      setTimeout(() => document.getElementById("passwordInput").focus(), 100);
+    }
+
+    function handleUnlock(e) {
+      e.preventDefault();
+      const inputVal = document.getElementById("passwordInput").value.trim();
+      if (!inputVal) return;
+      verifyAndLoad(inputVal, false);
+    }
+
+    async function verifyAndLoad(passcode, isAutoLogin) {
+      const btn = document.getElementById("unlockBtn");
+      const errorEl = document.getElementById("authError");
+      if (!isAutoLogin) {
+        btn.disabled = true;
+        btn.textContent = "驗證中...";
+        errorEl.textContent = "";
+      }
+
+      try {
+        const url = `${APPS_SCRIPT_URL}?pwd=${encodeURIComponent(passcode)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        if (json.error === "Unauthorized") {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+          currentPasscode = "";
+          if (!isAutoLogin) {
+            errorEl.textContent = "密碼錯誤，請重新輸入";
+            document.getElementById("passwordInput").value = "";
+            document.getElementById("passwordInput").focus();
+          } else {
+            lockApp();
+          }
+          return;
+        }
+
+        // 後端驗證成功：記憶密碼並顯示儀表板
+        currentPasscode = passcode;
+        localStorage.setItem(AUTH_STORAGE_KEY, btoa(encodeURIComponent(passcode)));
+        document.getElementById("authOverlay").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+
+        processSheetRows(json.rows || []);
+      } catch (err) {
+        console.error(err);
+        if (!isAutoLogin) {
+          errorEl.textContent = `連線驗證失敗 (${err.message})，請稍後再試`;
+        } else {
+          showBanner(`重新整理資料失敗 (${err.message})`, true);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "進入檢視";
+      }
+    }
+
+    function loadData() {
+      if (!currentPasscode) {
+        lockApp();
+        return;
+      }
+      document.getElementById("lastUpdated").textContent = "更新中...";
+      verifyAndLoad(currentPasscode, true);
+    }
+
+    function lockApp() {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      currentPasscode = "";
+      allBills = [];
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("authError").textContent = "";
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("authOverlay").classList.remove("hidden");
+      setTimeout(() => document.getElementById("passwordInput").focus(), 100);
+    }
+
+    function showBanner(msg, isError = false) {
+      const banner = document.getElementById("statusBanner");
+      banner.textContent = msg;
+      banner.className = isError ? "notice error" : "notice";
+      banner.classList.remove("hidden");
+    }
+
+    function formatCellDate(val) {
+      if (!val) return "-";
+      const str = String(val).trim();
+      // 若 Apps Script 將日期轉成 ISO 字串 (如 2026-11-15T16:00:00.000Z)，轉為 YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          return `${y}-${m}-${day}`;
+        }
+      }
+      return str;
+    }
+
+    function formatMonthCell(val) {
+      if (!val) return "";
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        }
+      }
+      return str;
+    }
+
+    function processSheetRows(rows) {
+      const banner = document.getElementById("statusBanner");
+      banner.classList.add("hidden");
+
+      if (!rows || rows.length <= 1) {
+        allBills = [];
+        showBanner("試算表目前沒有資料列，請先執行 fetch_bills.py 抓取帳單。");
+      } else {
+        // 欄位順序: [0]唯一識別碼, [1]月份, [2]地區, [3]項目, [4]用戶號, [5]金額, [6]幣別, [7]繳費狀態, [8]繳費期限, [9]更新時間
+        allBills = rows.slice(1).map(r => ({
+          id: String(r[0] || ""),
+          month: formatMonthCell(r[1]),
+          region: String(r[2] || ""),
+          item: String(r[3] || ""),
+          account: String(r[4] || ""),
+          amount: parseFloat(String(r[5] || "0").replace(/,/g, "")) || 0,
+          currency: String(r[6] || "TWD").toUpperCase(),
+          status: String(r[7] || ""),
+          dueDate: formatCellDate(r[8]),
+          updatedAt: formatCellDate(r[9])
+        })).filter(b => b.item !== "");
+      }
+
+      allBills.sort((a, b) => b.month.localeCompare(a.month));
+
+      const latestSync = allBills.find(b => b.updatedAt && b.updatedAt !== "-")?.updatedAt || new Date().toLocaleTimeString();
+      document.getElementById("lastUpdated").textContent = `最後同步：${latestSync}`;
+
+      initMonthFilter();
+      renderDashboard();
+    }
+
+    function initMonthFilter() {
+      const select = document.getElementById("filterMonth");
+      const currentVal = select.value;
+      const months = [...new Set(allBills.map(b => b.month).filter(Boolean))].sort().reverse();
+
+      select.innerHTML = '<option value="ALL">全部月份</option>';
+      months.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        select.appendChild(opt);
+      });
+
+      if (months.includes(currentVal)) {
+        select.value = currentVal;
+      } else if (months.length > 0 && currentVal === "ALL") {
+        select.value = months[0];
+      }
+    }
+
+    function getStatusBadge(status) {
+      if (status.includes("逾期")) return `<span class="badge badge-overdue">${status}</span>`;
+      if (status.includes("待繳")) return `<span class="badge badge-pending">${status}</span>`;
+      return `<span class="badge badge-paid">${status || "已處理"}</span>`;
+    }
+
+    function renderDashboard() {
+      const monthVal = document.getElementById("filterMonth").value;
+      const regionVal = document.getElementById("filterRegion").value;
+      const statusVal = document.getElementById("filterStatus").value;
+      const searchVal = document.getElementById("filterSearch").value.trim().toLowerCase();
+
+      const filtered = allBills.filter(b => {
+        if (monthVal !== "ALL" && b.month !== monthVal) return false;
+        if (regionVal !== "ALL" && b.region !== regionVal) return false;
+        if (statusVal !== "ALL") {
+          if (statusVal === "自動扣繳") {
+            if (!b.status.includes("扣繳")) return false;
+          } else if (b.status !== statusVal) {
+            return false;
+          }
+        }
+        if (searchVal) {
+          const hay = `${b.item} ${b.account} ${b.dueDate}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      let twdSum = 0, twdCount = 0;
+      let hkdSum = 0, hkdCount = 0;
+
+      filtered.forEach(b => {
+        if (b.currency === "HKD") {
+          hkdSum += b.amount;
+          hkdCount++;
+        } else {
+          twdSum += b.amount;
+          twdCount++;
+        }
+      });
+
+      document.getElementById("kpiTwd").textContent = `NT$ ${Math.round(twdSum).toLocaleString()}`;
+      document.getElementById("kpiTwdSub").textContent = `共 ${twdCount} 筆項目`;
+      document.getElementById("kpiHkd").textContent = `HK$ ${hkdSum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiHkdSub").textContent = `共 ${hkdCount} 筆項目`;
+      document.getElementById("rowCount").textContent = `顯示 ${filtered.length} 筆`;
+
+      const tbody = document.getElementById("billTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:#5f6368;">沒有符合篩選條件的帳單紀錄</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => {
+        const amtStr = b.currency === "HKD"
+          ? `HK$ ${b.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : `NT$ ${Math.round(b.amount).toLocaleString()}`;
+        return `
+          <tr>
+            <td>${b.month}</td>
+            <td>${b.region}</td>
+            <td class="font-bold">${b.item}</td>
+            <td>${b.account}</td>
+            <td>${getStatusBadge(b.status)}</td>
+            <td>${b.dueDate}</td>
+            <td class="text-right font-bold">${amtStr}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    checkInitialAuth();
+  </script>
+</body>
+</html>
